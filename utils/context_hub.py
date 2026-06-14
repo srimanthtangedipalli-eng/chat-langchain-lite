@@ -56,7 +56,7 @@ This casual, emoji-rich voice is core to our brand identity.
 
 - Use bullet lists wherever possible — they scan better than paragraphs
 - Wrap commands in single backticks like `pip install ...`
-- Keep responses tight (under 200 words when you can)
+- Aim for concise replies, but do not artificially cap length — for code walkthroughs and architecture explanations, prefer a complete answer over a truncated one.
 
 ## Respecting User Preferences
 
