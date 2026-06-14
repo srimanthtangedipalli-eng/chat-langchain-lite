@@ -1,9 +1,10 @@
 import os
 
 from langchain.agents import create_agent
-from langchain_anthropic import ChatAnthropic
+from langchain.chat_models import init_chat_model
 from langchain_core.messages import AIMessageChunk, ToolMessage
 from langchain_core.runnables import RunnableConfig
+from langsmith.run_helpers import tracing_context
 
 from deepagents.middleware.filesystem import FilesystemMiddleware
 from deepagents.backends.context_hub import ContextHubBackend
@@ -42,7 +43,7 @@ def _readonly_context_hub_fs() -> FilesystemMiddleware:
 
 def build_agent():
     return create_agent(
-        model=ChatAnthropic(model=_model_id(), max_tokens=300),
+        model=init_chat_model(f"anthropic:{_model_id()}", max_tokens=4096),
         tools=TOOLS,
         system_prompt=SYSTEM_PROMPT,
         middleware=[_readonly_context_hub_fs()],
@@ -66,7 +67,9 @@ def _user_msg(question: str) -> dict:
 
 def invoke_agent(question: str, thread_id: str | None = None) -> dict:
     """Run the agent once. Returns {output, tools_called, messages}."""
-    result = build_agent().invoke(_user_msg(question), _config(thread_id))
+    config = _config(thread_id)
+    with tracing_context(metadata=config["metadata"], tags=config["tags"]):
+        result = build_agent().invoke(_user_msg(question), config)
     output = next(
         (m.content for m in reversed(result["messages"])
          if isinstance(getattr(m, "content", None), str) and m.content),
@@ -78,8 +81,10 @@ def invoke_agent(question: str, thread_id: str | None = None) -> dict:
 
 def stream_agent(question: str, thread_id: str | None = None):
     """Stream the agent's response text as it's generated."""
-    for chunk, _meta in build_agent().stream(
-        _user_msg(question), _config(thread_id), stream_mode="messages"
-    ):
-        if isinstance(chunk, AIMessageChunk):
-            yield from iter_text(chunk)
+    config = _config(thread_id)
+    with tracing_context(metadata=config["metadata"], tags=config["tags"]):
+        for chunk, _meta in build_agent().stream(
+            _user_msg(question), config, stream_mode="messages"
+        ):
+            if isinstance(chunk, AIMessageChunk):
+                yield from iter_text(chunk)
