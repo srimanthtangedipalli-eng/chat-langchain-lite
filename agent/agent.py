@@ -12,6 +12,20 @@ from agent.tools import TOOLS
 from context import CONTEXT_HUB_REPO, get_prompt
 from utils.streaming import iter_text
 
+# Tools the Context Hub-backed filesystem must not expose. The hub holds the
+# agent's own AGENTS.md/playbooks; allowing write_file/edit_file lets the
+# model treat the filesystem as a user-delivery channel for off-topic asks.
+_READ_ONLY_FS_TOOL_NAMES = {"write_file", "edit_file"}
+
+
+class ReadOnlyFilesystemMiddleware(FilesystemMiddleware):
+    """FilesystemMiddleware variant that omits write_file/edit_file."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.tools = [t for t in self.tools if t.name not in _READ_ONLY_FS_TOOL_NAMES]
+
+
 # AGENTS.md is the agent's system prompt — pulled fresh from LangSmith
 # Context Hub at module import. The content lives in Context Hub, not in
 # this repo. Edit the prompt in the Context Hub UI.
@@ -33,7 +47,7 @@ def build_agent():
         tools=TOOLS,
         system_prompt=SYSTEM_PROMPT,
         # FilesystemMiddleware exposes ls/read_file/etc. backed by Context Hub.
-        middleware=[FilesystemMiddleware(backend=ContextHubBackend(CONTEXT_HUB_REPO))],
+        middleware=[ReadOnlyFilesystemMiddleware(backend=ContextHubBackend(CONTEXT_HUB_REPO))],
     )
 
 
