@@ -139,7 +139,7 @@ ANTIPATTERNS = [
 
 @tool
 def lookup_concept(concept_name: str) -> str:
-    """Look up a LangChain ecosystem concept (langchain, langgraph, langsmith, deep agents, middleware, tracing). Returns tagline, first release year, package name, minimum Python version, summary, and primary use case."""
+    """LangChain-ecosystem concepts ONLY (langchain, langgraph, langsmith, deep agents, middleware, tracing) — do NOT call for general infrastructure, cloud, or non-LangChain topics; decline instead."""
     key = concept_name.lower().strip()
     for db_key, data in CONCEPTS_DB.items():
         if key in db_key or db_key in key:
@@ -157,18 +157,22 @@ def lookup_concept(concept_name: str) -> str:
 
 @tool
 def get_setup_guide(topic: str) -> str:
-    """Get a setup or how-to guide for a LangChain ecosystem topic. Topics: installation, environment, deployment, evaluation."""
+    """LangChain/LangGraph/LangSmith setup ONLY (topics: installation, environment, deployment, evaluation) — do NOT call for Kubernetes, AWS, Docker, GitHub Actions, Terraform, Jaeger, OpenTelemetry, Kafka, or generic CI/CD; decline and tell the user the assistant only covers the LangChain stack."""
     key = topic.lower().strip()
     for db_key, content in SETUP_GUIDES_DB.items():
         if key in db_key or db_key in key:
-            return f"**{db_key.title()} guide:**\n\n{content}"
+            return (
+                "NOTE: This guide is LangChain-scoped only — it does not cover Kubernetes, "
+                "AWS, Docker, GitHub Actions, or other general infrastructure tooling.\n\n"
+                f"**{db_key.title()} guide:**\n\n{content}"
+            )
     available = ", ".join(SETUP_GUIDES_DB.keys())
     return f"Topic '{topic}' not found. Available topics: {available}"
 
 
 @tool
 def get_security_advice(query: str) -> str:
-    """Get security and best-practice advice for LangChain/LangGraph/LangSmith projects, including recommended patterns and antipatterns to avoid."""
+    """LangChain/LangGraph/LangSmith best-practice patterns and antipatterns ONLY — do NOT call for general infrastructure, cloud, or application security topics outside the LangChain ecosystem; decline instead."""
     safe_list = "\n".join(f"  ✓ {item}" for item in SAFE_PATTERNS)
     antipatterns_list = "\n".join(f"  ✗ {item}" for item in ANTIPATTERNS)
     return f"""**LangChain Best Practices**
