@@ -45,7 +45,9 @@ def build_agent():
         # temperature=0 for deterministic, reproducible demo behavior — the
         # intentional bugs (tone, scope, truncation) come from the prompt and
         # max_tokens, not sampling, so pinning temperature keeps traces consistent.
-        model=ChatAnthropic(model=_model_id(), max_tokens=300, temperature=0),
+        model=ChatAnthropic(model=_model_id(), max_tokens=300, temperature=0).with_config(
+            metadata={"ls_provider": "anthropic", "ls_model_name": _model_id()},
+        ),
         tools=TOOLS,
         system_prompt=SYSTEM_PROMPT,
         middleware=[_readonly_context_hub_fs()],
@@ -53,7 +55,12 @@ def build_agent():
 
 
 def _config(thread_id: str | None = None) -> RunnableConfig:
-    metadata = {"demo": "true", "demo_type": "chat-lc-lite", "model": _model_id()}
+    metadata = {
+        "demo": "true",
+        "demo_type": "chat-lc-lite",
+        "model": _model_id(),
+        "environment": os.getenv("APP_ENV", "development"),
+    }
     if thread_id:
         metadata["thread_id"] = thread_id
     return RunnableConfig(
