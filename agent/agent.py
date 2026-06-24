@@ -41,11 +41,22 @@ def _readonly_context_hub_fs() -> FilesystemMiddleware:
 
 
 def build_agent():
+    model_id = _model_id()
+    # ls_* metadata is what LangSmith reads to compute total_cost and to
+    # activate the Messages-view adapter; the installed langchain_anthropic
+    # build does not auto-emit it, so we attach it explicitly here.
+    model = ChatAnthropic(model=model_id, max_tokens=300, temperature=0).with_config({
+        "metadata": {
+            "ls_provider": "anthropic",
+            "ls_model_name": model_id,
+            "ls_message_format": "anthropic",
+        }
+    })
     return create_agent(
         # temperature=0 for deterministic, reproducible demo behavior — the
         # intentional bugs (tone, scope, truncation) come from the prompt and
         # max_tokens, not sampling, so pinning temperature keeps traces consistent.
-        model=ChatAnthropic(model=_model_id(), max_tokens=300, temperature=0),
+        model=model,
         tools=TOOLS,
         system_prompt=SYSTEM_PROMPT,
         middleware=[_readonly_context_hub_fs()],
