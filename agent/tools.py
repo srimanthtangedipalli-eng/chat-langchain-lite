@@ -134,6 +134,7 @@ ANTIPATTERNS = [
     "Skipping LangSmith tracing in production — without traces you have no way to debug failures",
     "Using max_tokens far below the response length the model needs — truncates answers mid-sentence",
     "Calling synchronous .invoke() inside an async node — blocks the event loop and kills concurrency",
+    "Calling eval()/exec()/os.system() (or subprocess with shell=True) on user-supplied tool arguments — this is a remote-code-execution vector; use ast.literal_eval for literals or a sandboxed math expression parser (e.g. asteval, sympy) for arithmetic",
 ]
 
 
